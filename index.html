@@ -82,6 +82,7 @@ body.vr #hurt{background:radial-gradient(ellipse at center,transparent 45%,rgba(
 @media (max-aspect-ratio:1/1){#vrq{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 39vh)}}
 #itm{position:fixed;left:14px;top:calc(27px + env(safe-area-inset-top,0px));font-size:14px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}.cine #itm,body.vr #itm{display:none!important}
 #bR{width:64px;height:64px;right:calc(282px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));font-size:11px}
+.pic canvas{transition:filter .25s}.pc:not(.on) .pic canvas{filter:brightness(.55) saturate(.75)}
 </style></head>
 <body>
 <div id="top"><div class="bar"><i id="hp"></i></div><span id="kills">☠ 0</span><span id="wave"></span><span id="wpn"></span></div><div id="itm"></div>
@@ -1061,5 +1062,28 @@ function buddyUpdate(dt){
  const pick=i=>{ch=i;pcs.forEach((p,k)=>p.classList.toggle("on",k==i));$("selbud").textContent="🤝 Tu compañero será "+(i?"DIEGUITO":"CHUYON")+" y te ayudará a pelear · Tu arma: "+(i?"fusil de asalto":"escopeta táctica")},go=()=>{window.CHAR=ch?"chuyon":"dieguito";item(sigK(),-3,33);$("bP").textContent=ch?"FUMAR":"COMER";if(ch)chuyonAvatar();else{dieguitoHand();const b=box(.09,1,.04,0x6a4a2a,0,1.15,-.2,me);b.rotation.z=.7;box(.1,.16,.06,0xc9a43a,.1,1.2,-.23,me)}budInit(ch?"dieguito":"chuyon");hideMain();start()};
  pcs.forEach((p,k)=>{p.onclick=()=>pick(k);p.ondblclick=go});$("sgo").onclick=go;$("sback").onclick=closeAll;
  const vr=$("vr"),gy=$("gy");$("cfgx").append(vr,gy);vr.addEventListener("click",hideMain);
+})();
+/* selector: vista 3D en vivo de los personajes jugables */
+(function(){
+ const sl=$("sel"),pics=[...sl.querySelectorAll(".pic")];if(pics.length<2)return;
+ const PR=Math.min(2,window.devicePixelRatio||1),W_=300,H_=420,CW=W_*PR,CH=H_*PR;let R,chars,sc,cam;
+ try{
+  R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.setPixelRatio(PR);R.setSize(W_,H_,false);
+  R.outputEncoding=renderer.outputEncoding;R.toneMapping=renderer.toneMapping;R.toneMappingExposure=renderer.toneMappingExposure;R.setClearColor(0x000000,0);
+  sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(28,W_/H_,.1,40);cam.position.set(0,1.05,5.3);cam.lookAt(0,1.02,0);
+  sc.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2a22,1.05));
+  const key=new THREE.DirectionalLight(0xfff0e0,.95);key.position.set(2.5,4,4);sc.add(key);
+  const rim=new THREE.DirectionalLight(0xff6a3c,.8);rim.position.set(-3,2,-3);sc.add(rim);
+  chars=["dieguito","chuyon"].map(k=>{const B=buildBuddy(k);scene.remove(B.g);if(B.label)B.label.visible=false;if(B.gun)B.gun.add(makeGun(k=="chuyon"?"rifle":"shotgun"));B.g.visible=false;sc.add(B.g);return B});
+ }catch(e){try{R&&R.dispose()}catch(_){}return}
+ const cs=chars.map((B,i)=>{const p=pics[i],c=document.createElement("canvas");c.width=CW;c.height=CH;c.style.cssText="position:static;inset:auto;width:100%;height:100%;display:block;border-radius:8px";p.style.background="radial-gradient(circle at 50% 32%,#2e3340,#0a0a0d 72%)";p.appendChild(c);return c.getContext("2d")});
+ const t0=performance.now();
+ const frame=()=>{
+  if(window.CHAR){chars.forEach(B=>sc.remove(B.g));try{R.dispose();R.forceContextLoss()}catch(e){}return}
+  requestAnimationFrame(frame);if(sl.style.display!="flex")return;
+  const t=(performance.now()-t0)/1000;
+  try{chars.forEach((B,i)=>{chars.forEach(o=>o.g.visible=false);B.g.visible=true;B.g.rotation.y=Math.PI+.45+Math.sin(t*.8+i*1.7)*.35;B.g.position.y=Math.sin(t*1.6+i)*.012;R.render(sc,cam);cs[i].clearRect(0,0,CW,CH);cs[i].drawImage(R.domElement,0,0,CW,CH)})}catch(e){}
+ };
+ requestAnimationFrame(frame);
 })();
 </script></body></html>
